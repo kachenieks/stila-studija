@@ -109,6 +109,73 @@ public:
     int budget() const { return budget_; }
 };
 
+// Wardrobe - tērpu katalogs, ielasa items.txt
+// Formats: nosaukums|kategorija|stils|cena|spozums
+class Wardrobe {
+private:
+    std::vector<Item> items_;
+    std::vector<std::string> warnings_;
+
+    void warn(int lineNo, const std::string& msg) {
+        warnings_.push_back("rinda " + std::to_string(lineNo) + ": " + msg);
+    }
+
+public:
+    // false = failu neizdevas atvert
+    bool load(const std::string& path) {
+        items_.clear();
+        warnings_.clear();
+        std::ifstream in(path);
+        if (!in) return false;
+
+        std::string line;
+        int lineNo = 0;
+        while (std::getline(in, line)) {
+            ++lineNo;
+            line = util::trim(line);
+            if (line.empty() || line[0] == '#') continue;
+
+            auto p = util::split(line, '|');
+            if (p.size() != 5) {
+                warn(lineNo, "nepareizs lauku skaits (vajag 5), rinda izlaista");
+                continue;
+            }
+            for (auto& x : p) x = util::trim(x);
+
+            std::string category = util::toLower(p[1]);
+            if (p[0].empty() || p[2].empty()) {
+                warn(lineNo, "tuksi nosaukums vai stils, rinda izlaista");
+                continue;
+            }
+            if (category != "apgerbs" && category != "apavi" && category != "aksesuars") {
+                warn(lineNo, "nezina kategorija '" + p[1] + "', rinda izlaista");
+                continue;
+            }
+            int price = 0, sparkle = 0;
+            if (!util::parseInt(p[3], price) || price < 0) {
+                warn(lineNo, "nederiga cena, rinda izlaista");
+                continue;
+            }
+            if (!util::parseInt(p[4], sparkle) || sparkle < 1 || sparkle > 10) {
+                warn(lineNo, "spozums jabut 1..10, rinda izlaista");
+                continue;
+            }
+            items_.emplace_back(p[0], category, util::toLower(p[2]), price, sparkle);
+        }
+        return true;
+    }
+
+    std::size_t size() const { return items_.size(); }
+    const std::vector<std::string>& warnings() const { return warnings_; }
+
+    std::vector<const Item*> byCategory(const std::string& category) const {
+        std::vector<const Item*> result;
+        for (const auto& it : items_)
+            if (it.category() == category) result.push_back(&it);
+        return result;
+    }
+};
+
 int main() {
     int choice;
     do {
