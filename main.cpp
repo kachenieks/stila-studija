@@ -44,4 +44,34 @@ int main() {
     } while (choice != 0);
 }
 
+// Client - klients ar vēlmēm
+class Client {
+private:
+    std::string name_;
+    std::string occasion_;
+    std::string style_;
+    int budget_;
+
+public:
+    Client(std::string name, std::string occasion, std::string style, int budget)
+        : name_(std::move(name)),
+          occasion_(std::move(occasion)),
+          style_(std::move(style)),
+          budget_(budget) {}
+
+    const std::string& name() const { return name_; }
+    const std::string& occasion() const { return occasion_; }
+    const std::string& style() const { return style_; }
+    int budget() const { return budget_; }
+};
+
+int main() {
+    int choice;
+    do {
+        std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n0) Iziet\nIzvele: ";
+        if (!(std::cin >> choice)) return 0;
+        if (choice == 1) std::cout << "Spele tiek izstradata.\n";
+    } while (choice != 0);
+}
+
 
