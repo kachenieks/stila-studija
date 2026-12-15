@@ -1,0 +1,9 @@
+# Klientes
+# Formats: vards|gadijums|stils|budzets
+Anna|Randins parka|romantisks|110
+Marta|Skolas balle|elegants|200
+Liene|Rita skriesana|sportisks|90
+Kate|Kafejnicas tiksanas|kazual|85
+Roberta|Rokkoncerts|rokigs|130
+Ieva|Dzimsanas diena|romantisks|120
+Sofija|Biznesa vakars|elegants|220

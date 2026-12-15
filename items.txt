@@ -1,0 +1,30 @@
+# Terpu katalogs
+# Formats: nosaukums|kategorija|stils|cena|spozums(1-10)
+# Kategorijas: apgerbs, apavi, aksesuars
+# Stili: romantisks, elegants, sportisks, kazual, rokigs, universals
+# Rindas, kas sakas ar #, tiek ignoretas.
+
+Roza tilla kleita|apgerbs|romantisks|45|8
+Ziedu sundress|apgerbs|romantisks|38|6
+Melna vakarkleita|apgerbs|elegants|80|9
+Zida kostims|apgerbs|elegants|90|8
+Pastela treninga komplekts|apgerbs|sportisks|35|4
+Dzinsu kleita|apgerbs|kazual|30|5
+Adas jaka ar nitem|apgerbs|rokigs|60|7
+Balta bluze un svarki|apgerbs|universals|40|5
+
+Balerinu kurpes|apavi|romantisks|25|5
+Perlu sandales|apavi|romantisks|45|7
+Augstpapedu kurpes|apavi|elegants|55|8
+Balti kedi|apavi|sportisks|40|4
+Converse stila kedi|apavi|kazual|35|4
+Kaujas zabaki|apavi|rokigs|50|6
+Bezas sandales|apavi|universals|20|3
+
+Perlu kaklarota|aksesuars|elegants|40|9
+Matu lentes ar bantiti|aksesuars|romantisks|8|4
+Sirsnu saulesbrilles|aksesuars|romantisks|14|5
+Sporta josta|aksesuars|sportisks|12|2
+Salmu cepure|aksesuars|kazual|15|4
+Naglu aproce|aksesuars|rokigs|18|6
+Zelta auskari|aksesuars|universals|25|6
