@@ -246,6 +246,30 @@ std::string askLine(const std::string& prompt) {
     return util::trim(line);
 }
 
+//  Player - spelētājs
+class Player {
+private:
+    std::string name_;
+    int stars_ = 0;
+    int coins_ = 0;
+    int rounds_ = 0;
+
+public:
+    explicit Player(std::string name = "Stiliste") : name_(std::move(name)) {}
+
+    void setName(const std::string& n) { name_ = n.empty() ? "Stiliste" : n; }
+    void addResult(int stars, int tip) {
+        stars_ += stars;
+        coins_ += tip;
+        ++rounds_;
+    }
+
+    const std::string& name() const { return name_; }
+    int stars() const { return stars_; }
+    int coins() const { return coins_; }
+    int rounds() const { return rounds_; }
+};
+
 class Game {
 private:
  Wardrobe wardrobe_;
@@ -319,7 +343,7 @@ private:
         }
     }
 
- void singleRound() { if (!readyToPlay()) return; const Client& c=clients_.at(0); std::cout << c.name() << " " << c.style() << " " << c.budget() << " EUR\n"; std::vector<const Item*> outfit{pickItem("apgerbs","APGERBS"),pickItem("apavi","APAVI"),pickItem("aksesuars","AKSESUARS")}; int total; bool over; int n=evaluate(c,outfit,total,over); std::cout << total << " EUR " << starsText(n) << " " << comment(n) << "\n"; }
+ void singleRound() { if (!readyToPlay()) return; const Client& c=clients_.at(0); std::cout << c.name() << " " << c.style() << " " << c.budget() << " EUR\n"; std::vector<const Item*> outfit{pickItem("apgerbs","APGERBS"),pickItem("apavi","APAVI"),pickItem("aksesuars","AKSESUARS")}; int total; bool over; int n=evaluate(c,outfit,total,over); Player p; p.addResult(n,n*5); std::cout << p.stars() << " zvaigznes, " << p.coins() << " monetas\n"; }
 public:
  void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice=askInt("> ",0,2); switch(choice) { case 0: return; case 1: singleRound(); break; case 2: showWardrobe(); break;  } } }
 };
