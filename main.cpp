@@ -225,6 +225,27 @@ public:
     const std::vector<std::string>& warnings() const { return warnings_; }
 };
 
+// Izmet, ja ievade vairs nav pieejama (piem. Ctrl+Z / Ctrl+D)
+struct InputClosed {};
+
+int askInt(const std::string& prompt, int lo, int hi) {
+    std::string line;
+    while (true) {
+        std::cout << prompt;
+        if (!std::getline(std::cin, line)) throw InputClosed{};
+        int v = 0;
+        if (util::parseInt(util::trim(line), v) && v >= lo && v <= hi) return v;
+        std::cout << "  Ievadi skaitli no " << lo << " lidz " << hi << ".\n";
+    }
+}
+
+std::string askLine(const std::string& prompt) {
+    std::string line;
+    std::cout << prompt;
+    if (!std::getline(std::cin, line)) throw InputClosed{};
+    return util::trim(line);
+}
+
 class Game {
 private:
  Wardrobe wardrobe_;
@@ -242,6 +263,15 @@ private:
     }
 
 public:
- void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice; if (!(std::cin >> choice)) return; switch(choice) { case 0: return; case 1: std::cout << "Vel nav gatavs\n"; break; case 2: showWardrobe(); break;  } } }
+ void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice=askInt("> ",0,2); switch(choice) { case 0: return; case 1: std::cout << "Vel nav gatavs\n"; break; case 2: showWardrobe(); break;  } } }
 };
-int main(){ Game g; g.run(); }
+int main() {
+    try {
+        Game game;
+        game.run();
+    } catch (const InputClosed&) {
+        std::cout << "\nIevade aizvērta, beidzu darbu.\n";
+    }
+    return 0;
+}
+
