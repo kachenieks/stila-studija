@@ -1,5 +1,3 @@
-//  STILA STUDIJA - Katrīna Blažkova
-
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -43,7 +41,7 @@ std::vector<std::string> split(const std::string& s, char delim) {
     return parts;
 }
 
-// parbaude: "12" der, "12abc" un "" neder
+// Stingra skaitla parbaude: "12" der, "12abc" un "" neder.
 bool parseInt(const std::string& s, int& out) {
     if (s.empty()) return false;
     try {
@@ -64,7 +62,7 @@ bool fileExists(const std::string& path) {
 
 }  // namespace util
 
-// Item - viens tērpa elements
+//  Item - viens tērpa elements
 class Item {
 private:
     std::string name_;
@@ -88,7 +86,7 @@ public:
     int sparkle() const { return sparkle_; }
 };
 
-// Client - klients ar vēlmēm
+//  Client - klients ar vēlmēm
 class Client {
 private:
     std::string name_;
@@ -109,8 +107,8 @@ public:
     int budget() const { return budget_; }
 };
 
-// Wardrobe - tērpu katalogs, ielasa items.txt
-// Formats: nosaukums|kategorija|stils|cena|spozums
+//  Wardrobe - tērpu katalogs, ielasa items.txt
+//  Formats: nosaukums|kategorija|stils|cena|spozums
 class Wardrobe {
 private:
     std::vector<Item> items_;
@@ -176,8 +174,59 @@ public:
     }
 };
 
+//  ClientList - klientu saraksts, ielasa clients.txt
+//  Formats: vards|gadijums|stils|budzets
+class ClientList {
+private:
+    std::vector<Client> clients_;
+    std::vector<std::string> warnings_;
+
+    void warn(int lineNo, const std::string& msg) {
+        warnings_.push_back("rinda " + std::to_string(lineNo) + ": " + msg);
+    }
+
+public:
+    bool load(const std::string& path) {
+        clients_.clear();
+        warnings_.clear();
+        std::ifstream in(path);
+        if (!in) return false;
+
+        std::string line;
+        int lineNo = 0;
+        while (std::getline(in, line)) {
+            ++lineNo;
+            line = util::trim(line);
+            if (line.empty() || line[0] == '#') continue;
+
+            auto p = util::split(line, '|');
+            if (p.size() != 4) {
+                warn(lineNo, "nepareizs lauku skaits (vajag 4), rinda izlaista");
+                continue;
+            }
+            for (auto& x : p) x = util::trim(x);
+
+            if (p[0].empty() || p[1].empty() || p[2].empty()) {
+                warn(lineNo, "tukss lauks, rinda izlaista");
+                continue;
+            }
+            int budget = 0;
+            if (!util::parseInt(p[3], budget) || budget <= 0) {
+                warn(lineNo, "nederigs budzets, rinda izlaista");
+                continue;
+            }
+            clients_.emplace_back(p[0], p[1], util::toLower(p[2]), budget);
+        }
+        return true;
+    }
+
+    std::size_t size() const { return clients_.size(); }
+    const Client& at(std::size_t i) const { return clients_.at(i); }
+    const std::vector<std::string>& warnings() const { return warnings_; }
+};
+
 int main() {
-    int choice;
+    Wardrobe w; w.load("items.txt"); ClientList c; c.load("clients.txt"); std::cout << w.size() << " terpi, " << c.size() << " klientes\n"; int choice;
     do {
         std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n0) Iziet\nIzvele: ";
         if (!(std::cin >> choice)) return 0;
