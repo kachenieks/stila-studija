@@ -289,7 +289,37 @@ private:
         return list[static_cast<std::size_t>(n - 1)];
     }
 
- void singleRound() { if (!readyToPlay()) return; const Client& c=clients_.at(0); std::cout << c.name() << " " << c.style() << " " << c.budget() << " EUR\n"; std::vector<const Item*> outfit{pickItem("apgerbs","APGERBS"),pickItem("apavi","APAVI"),pickItem("aksesuars","AKSESUARS")}; for(auto it:outfit) std::cout << it->name() << "\n"; }
+    static std::string starsText(int n) { return std::string(n, '*') + std::string(5 - n, '.'); }
+
+    static int evaluate(const Client& c, const std::vector<const Item*>& outfit, int& total, bool& over) {
+        int points = 0;
+        total = 0;
+        for (const Item* it : outfit) {
+            total += it->price();
+            if (it->style() == c.style())
+                points += 3;
+            else if (it->style() == "universals")
+                points += 1;
+            points += it->sparkle() / 5;  // 0..2
+        }
+        over = total > c.budget();
+        if (over) points -= 4;
+        int stars = (points * 5 + 7) / 15;  // max 15 punkti = 5 zvaigznes
+        return std::max(0, std::min(5, stars));
+    }
+
+    static const char* comment(int stars) {
+        switch (stars) {
+            case 5: return "Perfekti! Klients ir sajuusmaa!";
+            case 4: return "Loti skaisti, gandriz ideali!";
+            case 3: return "Jauki, bet var vel labak.";
+            case 2: return "Nu... ta nebija labaka izvele.";
+            case 1: return "Hmm, stils gandriz netrapija.";
+            default: return "Ak vai... klients aiziet bez pirkuma.";
+        }
+    }
+
+ void singleRound() { if (!readyToPlay()) return; const Client& c=clients_.at(0); std::cout << c.name() << " " << c.style() << " " << c.budget() << " EUR\n"; std::vector<const Item*> outfit{pickItem("apgerbs","APGERBS"),pickItem("apavi","APAVI"),pickItem("aksesuars","AKSESUARS")}; int total; bool over; int n=evaluate(c,outfit,total,over); std::cout << total << " EUR " << starsText(n) << " " << comment(n) << "\n"; }
 public:
  void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice=askInt("> ",0,2); switch(choice) { case 0: return; case 1: singleRound(); break; case 2: showWardrobe(); break;  } } }
 };
