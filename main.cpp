@@ -225,11 +225,23 @@ public:
     const std::vector<std::string>& warnings() const { return warnings_; }
 };
 
-int main() {
-    Wardrobe w; w.load("items.txt"); ClientList c; c.load("clients.txt"); std::cout << w.size() << " terpi, " << c.size() << " klientes\n"; int choice;
-    do {
-        std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n0) Iziet\nIzvele: ";
-        if (!(std::cin >> choice)) return 0;
-        if (choice == 1) std::cout << "Spele tiek izstradata.\n";
-    } while (choice != 0);
-}
+class Game {
+private:
+ Wardrobe wardrobe_;
+ ClientList clients_;
+ void loadData() { wardrobe_.load("items.txt"); clients_.load("clients.txt"); }
+    void showWardrobe() const {
+        std::cout << "\n  *** TERPU KATALOGS ***\n";
+        for (const char* cat : {"apgerbs", "apavi", "aksesuars"}) {
+            std::cout << "\n  [" << cat << "]\n";
+            for (const Item* it : wardrobe_.byCategory(cat)) {
+                std::cout << "    " << it->name() << "  (" << it->style() << ", " << it->price()
+                          << " EUR, spozums " << it->sparkle() << "/10)\n";
+            }
+        }
+    }
+
+public:
+ void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice; if (!(std::cin >> choice)) return; switch(choice) { case 0: return; case 1: std::cout << "Vel nav gatavs\n"; break; case 2: showWardrobe(); break;  } } }
+};
+int main(){ Game g; g.run(); }
