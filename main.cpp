@@ -270,12 +270,91 @@ public:
     int rounds() const { return rounds_; }
 };
 
+//  ScoreBoard - rekordu tabula, glabajas scores.txt
+//  Formats: vards|zvaigznes|monetas
+class ScoreBoard {
+private:
+    struct Entry {
+        std::string name;
+        int stars;
+        int coins;
+    };
+    std::vector<Entry> entries_;
+    std::vector<std::string> warnings_;
+
+    void sortEntries() {
+        std::stable_sort(entries_.begin(), entries_.end(), [](const Entry& a, const Entry& b) {
+            if (a.stars != b.stars) return a.stars > b.stars;
+            return a.coins > b.coins;
+        });
+        if (entries_.size() > 10) entries_.resize(10);
+    }
+
+public:
+    // Ja faila nav - tabula vienkarsi sakas tuksa (tas nav kluda)
+    void load(const std::string& path) {
+        entries_.clear();
+        warnings_.clear();
+        std::ifstream in(path);
+        if (!in) return;
+
+        std::string line;
+        int lineNo = 0;
+        while (std::getline(in, line)) {
+            ++lineNo;
+            line = util::trim(line);
+            if (line.empty() || line[0] == '#') continue;
+            auto p = util::split(line, '|');
+            int stars = 0, coins = 0;
+            if (p.size() != 3 || util::trim(p[0]).empty() || !util::parseInt(util::trim(p[1]), stars) ||
+                !util::parseInt(util::trim(p[2]), coins) || stars < 0 || coins < 0) {
+                warnings_.push_back("rinda " + std::to_string(lineNo) + ": bojats ieraksts, izlaists");
+                continue;
+            }
+            entries_.push_back({util::trim(p[0]), stars, coins});
+        }
+        sortEntries();
+    }
+
+    bool save(const std::string& path) const {
+        std::ofstream out(path);
+        if (!out) return false;
+        out << "# vards|zvaigznes|monetas\n";
+        for (const auto& e : entries_) out << e.name << '|' << e.stars << '|' << e.coins << '\n';
+        return static_cast<bool>(out);
+    }
+
+    void add(const Player& p) {
+        // '|' vardaa nedrikst but, lai neapjuktu formats
+        std::string name = p.name();
+        std::replace(name.begin(), name.end(), '|', '/');
+        entries_.push_back({name, p.stars(), p.coins()});
+        sortEntries();
+    }
+
+    void print() const {
+        std::cout << "\n  *** REKORDU TABULA ***\n";
+        if (entries_.empty()) {
+            std::cout << "  (vel nav neviena rezultata)\n";
+            return;
+        }
+        int i = 1;
+        for (const auto& e : entries_) {
+            std::cout << "  " << i++ << ". " << e.name << "  -  " << e.stars << " zvaigznes, " << e.coins
+                      << " monetas\n";
+        }
+    }
+
+    const std::vector<std::string>& warnings() const { return warnings_; }
+};
+
 class Game {
 private:
  Wardrobe wardrobe_;
  ClientList clients_;
 std::mt19937 rng_{std::random_device{}()};
 static constexpr int ROUNDS=5;
+ScoreBoard scores_;
  void loadData() { wardrobe_.load("items.txt"); clients_.load("clients.txt"); }
     void showWardrobe() const {
         std::cout << "\n  *** TERPU KATALOGS ***\n";
@@ -399,9 +478,10 @@ static constexpr int ROUNDS=5;
         std::cout << "==============================================\n";
 
 
+ scores_.add(player); scores_.print();
     }
 public:
- void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice=askInt("> ",0,2); switch(choice) { case 0: return; case 1: playGame(); break; case 2: showWardrobe(); break;  } } }
+ void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n3) Rekordu tabula\n0) Iziet\n"; int choice=askInt("> ",0,3); switch(choice) { case 0: return; case 1: playGame(); break; case 2: showWardrobe(); break; case 3: scores_.print(); break; } } }
 };
 int main() {
     try {
