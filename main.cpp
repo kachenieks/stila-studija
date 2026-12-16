@@ -262,8 +262,36 @@ private:
         }
     }
 
+    // Vai ir pietiekami datu, lai spele butu speleta
+    bool readyToPlay() const {
+        if (clients_.size() == 0) {
+            std::cout << "\n  Nav neviena derigas klientes - labo clients.txt un izvelies 'Parlasit datus'.\n";
+            return false;
+        }
+        for (const char* cat : {"apgerbs", "apavi", "aksesuars"}) {
+            if (wardrobe_.byCategory(cat).empty()) {
+                std::cout << "\n  Katalogaa nav neviena elementa kategorija '" << cat
+                          << "' - labo items.txt un izvelies 'Parlasit datus'.\n";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    const Item* pickItem(const std::string& category, const std::string& title) const {
+        auto list = wardrobe_.byCategory(category);
+        std::cout << "\n  --- Izvelies: " << title << " ---\n";
+        for (std::size_t i = 0; i < list.size(); ++i) {
+            std::cout << "  " << i + 1 << ") " << list[i]->name() << "  [" << list[i]->style() << "]  "
+                      << list[i]->price() << " EUR  spozums " << list[i]->sparkle() << "/10\n";
+        }
+        int n = askInt("  > ", 1, static_cast<int>(list.size()));
+        return list[static_cast<std::size_t>(n - 1)];
+    }
+
+ void singleRound() { if (!readyToPlay()) return; const Client& c=clients_.at(0); std::cout << c.name() << " " << c.style() << " " << c.budget() << " EUR\n"; std::vector<const Item*> outfit{pickItem("apgerbs","APGERBS"),pickItem("apavi","APAVI"),pickItem("aksesuars","AKSESUARS")}; for(auto it:outfit) std::cout << it->name() << "\n"; }
 public:
- void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice=askInt("> ",0,2); switch(choice) { case 0: return; case 1: std::cout << "Vel nav gatavs\n"; break; case 2: showWardrobe(); break;  } } }
+ void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n0) Iziet\n"; int choice=askInt("> ",0,2); switch(choice) { case 0: return; case 1: singleRound(); break; case 2: showWardrobe(); break;  } } }
 };
 int main() {
     try {
