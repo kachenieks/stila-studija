@@ -4,7 +4,6 @@
 #include <random>
 #include <string>
 #include <vector>
-
 #include <cctype>
 #include <utility>
 #include <exception>
@@ -61,6 +60,27 @@ bool fileExists(const std::string& path) {
 }
 
 }  // namespace util
+
+// Izmet, ja ievade vairs nav pieejama (piem. Ctrl+Z / Ctrl+D)
+struct InputClosed {};
+
+int askInt(const std::string& prompt, int lo, int hi) {
+    std::string line;
+    while (true) {
+        std::cout << prompt;
+        if (!std::getline(std::cin, line)) throw InputClosed{};
+        int v = 0;
+        if (util::parseInt(util::trim(line), v) && v >= lo && v <= hi) return v;
+        std::cout << "  Ievadi skaitli no " << lo << " lidz " << hi << ".\n";
+    }
+}
+
+std::string askLine(const std::string& prompt) {
+    std::string line;
+    std::cout << prompt;
+    if (!std::getline(std::cin, line)) throw InputClosed{};
+    return util::trim(line);
+}
 
 //  Item - viens tērpa elements
 class Item {
@@ -225,27 +245,6 @@ public:
     const std::vector<std::string>& warnings() const { return warnings_; }
 };
 
-// Izmet, ja ievade vairs nav pieejama (piem. Ctrl+Z / Ctrl+D)
-struct InputClosed {};
-
-int askInt(const std::string& prompt, int lo, int hi) {
-    std::string line;
-    while (true) {
-        std::cout << prompt;
-        if (!std::getline(std::cin, line)) throw InputClosed{};
-        int v = 0;
-        if (util::parseInt(util::trim(line), v) && v >= lo && v <= hi) return v;
-        std::cout << "  Ievadi skaitli no " << lo << " lidz " << hi << ".\n";
-    }
-}
-
-std::string askLine(const std::string& prompt) {
-    std::string line;
-    std::cout << prompt;
-    if (!std::getline(std::cin, line)) throw InputClosed{};
-    return util::trim(line);
-}
-
 //  Player - spelētājs
 class Player {
 private:
@@ -255,7 +254,7 @@ private:
     int rounds_ = 0;
 
 public:
-    explicit Player(std::string name = "Stiliste") : name_(std::move(name)) {}
+    explicit Player(std::string name = "Stiliste") : name_(name.empty() ? "Stiliste" : std::move(name)) {}
 
     void setName(const std::string& n) { name_ = n.empty() ? "Stiliste" : n; }
     void addResult(int stars, int tip) {
@@ -348,24 +347,100 @@ public:
     const std::vector<std::string>& warnings() const { return warnings_; }
 };
 
+//  Noklusejuma dati (ja fails nav atrasts, tiek izveidots)
+namespace defaults {
+
+const char* ITEMS = R"(# Terpu katalogs
+# Formats: nosaukums|kategorija|stils|cena|spozums(1-10)
+# Kategorijas: apgerbs, apavi, aksesuars
+# Stili: romantisks, elegants, sportisks, kazual, rokigs, universals
+# Rindas, kas sakas ar #, tiek ignoretas.
+
+Roza tilla kleita|apgerbs|romantisks|45|8
+Ziedu sundress|apgerbs|romantisks|38|6
+Melna vakarkleita|apgerbs|elegants|80|9
+Zida kostims|apgerbs|elegants|90|8
+Pastela treninga komplekts|apgerbs|sportisks|35|4
+Dzinsu kleita|apgerbs|kazual|30|5
+Adas jaka ar nitem|apgerbs|rokigs|60|7
+Balta bluze un svarki|apgerbs|universals|40|5
+
+Balerinu kurpes|apavi|romantisks|25|5
+Perlu sandales|apavi|romantisks|45|7
+Augstpapedu kurpes|apavi|elegants|55|8
+Balti kedi|apavi|sportisks|40|4
+Converse stila kedi|apavi|kazual|35|4
+Kaujas zabaki|apavi|rokigs|50|6
+Bezas sandales|apavi|universals|20|3
+
+Perlu kaklarota|aksesuars|elegants|40|9
+Matu lentes ar bantiti|aksesuars|romantisks|8|4
+Sirsnu saulesbrilles|aksesuars|romantisks|14|5
+Sporta josta|aksesuars|sportisks|12|2
+Salmu cepure|aksesuars|kazual|15|4
+Naglu aproce|aksesuars|rokigs|18|6
+Zelta auskari|aksesuars|universals|25|6
+)";
+
+const char* CLIENTS = R"(# Klientes
+# Formats: vards|gadijums|stils|budzets
+Anna|Randins parka|romantisks|110
+Marta|Skolas balle|elegants|200
+Liene|Rita skriesana|sportisks|90
+Kate|Kafejnicas tiksanas|kazual|85
+Roberta|Rokkoncerts|rokigs|130
+Ieva|Dzimsanas diena|romantisks|120
+Sofija|Biznesa vakars|elegants|220
+)";
+
+}  // namespace defaults
+
+//  Game - spēles vadība
 class Game {
 private:
- Wardrobe wardrobe_;
- ClientList clients_;
-std::mt19937 rng_{std::random_device{}()};
-static constexpr int ROUNDS=5;
-ScoreBoard scores_;
-static constexpr const char* SCORES_FILE="scores.txt";
- void loadData() { wardrobe_.load("items.txt"); clients_.load("clients.txt"); scores_.load(SCORES_FILE); }
-    void showWardrobe() const {
-        std::cout << "\n  *** TERPU KATALOGS ***\n";
-        for (const char* cat : {"apgerbs", "apavi", "aksesuars"}) {
-            std::cout << "\n  [" << cat << "]\n";
-            for (const Item* it : wardrobe_.byCategory(cat)) {
-                std::cout << "    " << it->name() << "  (" << it->style() << ", " << it->price()
-                          << " EUR, spozums " << it->sparkle() << "/10)\n";
-            }
+    static constexpr const char* ITEMS_FILE = "items.txt";
+    static constexpr const char* CLIENTS_FILE = "clients.txt";
+    static constexpr const char* SCORES_FILE = "scores.txt";
+    static constexpr int ROUNDS = 5;
+
+    Wardrobe wardrobe_;
+    ClientList clients_;
+    ScoreBoard scores_;
+    std::mt19937 rng_;
+
+    // ---- datu ielade ----
+    static void printWarnings(const std::string& file, const std::vector<std::string>& w) {
+        if (w.empty()) return;
+        std::cout << "  ! " << file << ": atrastas problemas (" << w.size() << "):\n";
+        for (const auto& s : w) std::cout << "      - " << s << "\n";
+    }
+
+    // Ja fails nav, izveido ar noklusejuma saturu
+    static void ensureFile(const std::string& path, const char* content) {
+        if (util::fileExists(path)) return;
+        std::cout << "  ! Fails '" << path << "' nav atrasts. Izveidoju noklusejuma versiju.\n";
+        std::ofstream out(path);
+        if (out) {
+            out << content;
+        } else {
+            std::cout << "  ! Neizdevas izveidot failu '" << path << "' (nav rakstisanas tiesibu?).\n";
         }
+    }
+
+    void loadData() {
+        std::cout << "\nIelasu datus no failiem...\n";
+        ensureFile(ITEMS_FILE, defaults::ITEMS);
+        ensureFile(CLIENTS_FILE, defaults::CLIENTS);
+
+        if (!wardrobe_.load(ITEMS_FILE)) std::cout << "  ! Neizdevas atvert '" << ITEMS_FILE << "'.\n";
+        if (!clients_.load(CLIENTS_FILE)) std::cout << "  ! Neizdevas atvert '" << CLIENTS_FILE << "'.\n";
+        scores_.load(SCORES_FILE);
+
+        printWarnings(ITEMS_FILE, wardrobe_.warnings());
+        printWarnings(CLIENTS_FILE, clients_.warnings());
+        printWarnings(SCORES_FILE, scores_.warnings());
+
+        std::cout << "  Terpu: " << wardrobe_.size() << ", klientu: " << clients_.size() << "\n";
     }
 
     // Vai ir pietiekami datu, lai spele butu speleta
@@ -384,6 +459,21 @@ static constexpr const char* SCORES_FILE="scores.txt";
         return true;
     }
 
+    // ---- izvade ----
+    static std::string starsText(int n) { return std::string(n, '*') + std::string(5 - n, '.'); }
+
+    void showWardrobe() const {
+        std::cout << "\n  *** TERPU KATALOGS ***\n";
+        for (const char* cat : {"apgerbs", "apavi", "aksesuars"}) {
+            std::cout << "\n  [" << cat << "]\n";
+            for (const Item* it : wardrobe_.byCategory(cat)) {
+                std::cout << "    " << it->name() << "  (" << it->style() << ", " << it->price()
+                          << " EUR, spozums " << it->sparkle() << "/10)\n";
+            }
+        }
+    }
+
+    // Izvelas vienu elementu no kategorijas
     const Item* pickItem(const std::string& category, const std::string& title) const {
         auto list = wardrobe_.byCategory(category);
         std::cout << "\n  --- Izvelies: " << title << " ---\n";
@@ -395,8 +485,7 @@ static constexpr const char* SCORES_FILE="scores.txt";
         return list[static_cast<std::size_t>(n - 1)];
     }
 
-    static std::string starsText(int n) { return std::string(n, '*') + std::string(5 - n, '.'); }
-
+    // Novertejums: atgriez zvaigznes 0..5
     static int evaluate(const Client& c, const std::vector<const Item*>& outfit, int& total, bool& over) {
         int points = 0;
         total = 0;
@@ -485,8 +574,31 @@ static constexpr const char* SCORES_FILE="scores.txt";
     }
 
 public:
- void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n3) Rekordu tabula\n0) Iziet\n"; int choice=askInt("> ",0,3); switch(choice) { case 0: return; case 1: playGame(); break; case 2: showWardrobe(); break; case 3: scores_.print(); break; } } }
+    Game() : rng_(std::random_device{}()) {}
+
+    void run() {
+        std::cout << "\n  ~*~ STILA STUDIJA ~*~\n";
+        std::cout << "  Esi stiliste un saposi perfektu terpu katrai klientei!\n";
+        loadData();
+
+        while (true) {
+            std::cout << "\n----------- IZVELNE -----------\n"
+                      << " 1) Sakt jaunu speli\n"
+                      << " 2) Skatit terpu katalogu\n"
+                      << " 3) Rekordu tabula\n"
+                      << " 4) Parlasit datus no failiem\n"
+                      << " 0) Iziet\n";
+            int choice = askInt("> ", 0, 3);
+            switch (choice) {
+                case 1: playGame(); break;
+                case 2: showWardrobe(); break;
+                case 3: scores_.print(); break;
+                case 0: std::cout << "\nLidz nakamajai reizei! <3\n"; return;
+            }
+        }
+    }
 };
+
 int main() {
     try {
         Game game;
