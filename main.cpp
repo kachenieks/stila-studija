@@ -355,7 +355,8 @@ private:
 std::mt19937 rng_{std::random_device{}()};
 static constexpr int ROUNDS=5;
 ScoreBoard scores_;
- void loadData() { wardrobe_.load("items.txt"); clients_.load("clients.txt"); }
+static constexpr const char* SCORES_FILE="scores.txt";
+ void loadData() { wardrobe_.load("items.txt"); clients_.load("clients.txt"); scores_.load(SCORES_FILE); }
     void showWardrobe() const {
         std::cout << "\n  *** TERPU KATALOGS ***\n";
         for (const char* cat : {"apgerbs", "apavi", "aksesuars"}) {
@@ -477,9 +478,12 @@ ScoreBoard scores_;
         std::cout << " Monetas:   " << player.coins() << "\n";
         std::cout << "==============================================\n";
 
-
- scores_.add(player); scores_.print();
+        scores_.add(player);
+        if (!scores_.save(SCORES_FILE))
+            std::cout << "  ! Neizdevas saglabat rezultatu failaa '" << SCORES_FILE << "'.\n";
+        scores_.print();
     }
+
 public:
  void run() { loadData(); while(true) { std::cout << "\nSTILA STUDIJA\n1) Sakt jaunu speli\n2) Skatit terpu katalogu\n3) Rekordu tabula\n0) Iziet\n"; int choice=askInt("> ",0,3); switch(choice) { case 0: return; case 1: playGame(); break; case 2: showWardrobe(); break; case 3: scores_.print(); break; } } }
 };
