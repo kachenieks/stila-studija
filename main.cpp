@@ -588,11 +588,12 @@ public:
                       << " 3) Rekordu tabula\n"
                       << " 4) Parlasit datus no failiem\n"
                       << " 0) Iziet\n";
-            int choice = askInt("> ", 0, 3);
+            int choice = askInt("> ", 0, 4);
             switch (choice) {
                 case 1: playGame(); break;
                 case 2: showWardrobe(); break;
                 case 3: scores_.print(); break;
+                case 4: loadData(); break;
                 case 0: std::cout << "\nLidz nakamajai reizei! <3\n"; return;
             }
         }
